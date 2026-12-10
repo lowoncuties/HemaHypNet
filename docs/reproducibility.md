@@ -1,118 +1,188 @@
-# Reproducibility Protocol
+# Reproducibility notes
 
-This document gives the canonical public workflow for reproducing the experiments.
+This document complements the README with the experimental protocol, the mapping from runs to the
+tables and figures of the manuscript, and the details needed to check or repeat the experiments.
 
-## 1. Environment
+---
 
-Use Python 3.13.3 or newer. Install the package and dependencies from the repository root:
+## 1. Models and protocol
+
+| Model | Backbone | Classifier head | Loss |
+| --- | --- | --- | --- |
+| (a) | ResNet-18 (random init.) | Linear-BN-ReLU-Dropout projection + linear classifier | cross-entropy |
+| (b) | ResNet-18 (random init.) | Euclidean prototypes, logits −2‖z − u_i‖/τ | cross-entropy |
+| (c) | ResNet-18 (random init.) | as (a) | hierarchical soft labels, q_j ∝ exp(−β d_T(y, j)) |
+| (d) | ResNet-18 (random init.) | hyperbolic prototypes (Poincaré ball, learnable curvature) | cross-entropy |
+| (g) | ResNet-18 (random init.) | as (d) | hierarchical soft labels |
+| (e) | ConvNeXt-Tiny (ImageNet-1k) | as (a) | cross-entropy |
+| (f) | ConvNeXt-Tiny (ImageNet-1k) | as (d) | cross-entropy |
+| (h) | ResNet-18 (random init.) | linear projection to D = 256 + clipping to norm r = 2 (as in the prototype heads) + linear classifier | cross-entropy |
+
+Model definitions: `code/common.py` (`ARMS`) and `code/models.py`. Prototype heads use one linear
+projection to D = 256, feature clipping to norm r = 2, curvature and temperature initialised at 1 and
+tangent-space prototypes drawn from a normal distribution with mean 0 and standard deviation 10⁻³.
+
+Training (`code/train.py`, identical for all models): AdamW with weight decay 10⁻⁴ on all parameters of
+the backbone, projection and linear classifier (not on prototypes, curvature or temperature), batch 256,
+at most 30 epochs. The learning rate is halved when the cell-level validation macro-F1 has not improved
+for four consecutive epochs (`ReduceLROnPlateau`, patience 3); training stops after seven epochs without
+improvement, and the checkpoint with the highest cell-level validation macro-F1 is tested. Training
+images: resize to 257 px, random resized crop to 224 × 224, random horizontal flip; validation and test
+images: resize to 257 px, center crop 224 × 224; ImageNet normalisation. The backbone runs under float16
+autocast with gradient scaling; all classifier heads, including the hyperbolic operations, run in
+float32. ConvNeXt-Tiny models process each batch of 256 as two micro-batches of 128.
+
+Hyperparameter selection (`code/plan.py`, grids in `code/common.py`, Supplementary Table S2): each grid
+configuration is trained once with seed 100; the configuration with the highest cell-level validation
+macro-F1 is retrained with seeds 1–5. Model (c) uses the learning
+rate selected for (a); (f) uses the prototype learning rate selected for (d); (g) uses both learning
+rates selected for (d). Curvature and temperature learning rates are fixed at 3 × 10⁻³, except in the ablation variants of model (d).
+
+Evaluation (`code/analyze.py`, `code/rho_bootstrap.py`): the cell is the evaluation unit (class
+probabilities averaged over the images of a cell). Paired bootstrap over test cells with 10,000
+resamples, the metric averaged over seeds within each resample; per-class confidence intervals from the
+first 2,000 of these resamples; ρ_tree (Spearman correlation between inter-class distances and tree
+distances over the 91 class pairs) with a Mantel test of 10,000 permutations; differences in ρ_tree from
+10,000 resamples drawn within each class. `code/ablation.py` computes the same metrics and differences for the two variants of model (d) and for model (h) (Supplementary Table S7). All three scripts use fixed random seeds and are deterministic.
+
+---
+
+## 2. Runs
+
+All runs are listed in priority order by `python code/plan.py status`. Each run writes
+`runs/<run>/{config.json, epochs.csv, summary.json, best.pt, <test set>.npz, DONE}`.
+
+| Run names | Runs | Purpose |
+| --- | ---: | --- |
+| `tune_<model>_<hyperparameters>` | 24 | tuning, seed 100 (models a–g) |
+| `final_main_<model>_s<seed>` | 35 | final runs, seeds 1–5 (models a–g) |
+| `final_lodo_matek_{a,d}_s<seed>`, `final_lodo_raabin_{a,d}_s<seed>` | 12 | cross-source, seeds 1–3 |
+| `control_random_image_{a,d}_s1` | 2 | image-level random split (control) |
+| `tune_dt_*`, `tune_dl_*` | 8 | tuning of the two variants of model (d), seed 100 |
+| `final_main_dt_s<seed>`, `final_main_dl_s<seed>` | 10 | variants of model (d), seeds 1–5 |
+| `tune_h_*` | 4 | tuning of model (h), seed 100 |
+| `final_main_h_s<seed>` | 5 | model (h), seeds 1–5 |
+
+The variants `dt` (temperature fixed at its initial value 1, grid of model (d)) and `dl` (one learning rate for all parameters, grid of model (a)) train the network of model (d) with changed optimiser settings. Model (h) is trained like model (a), with the grid of model (a); it is used only in Supplementary Table S7.
+`results/run_records/` holds `config.json`, `summary.json` and `epochs.csv` of these 100 runs.
+
+---
+
+## 3. From runs to tables and figures
+
+| Manuscript item | Generated by | Reads |
+| --- | --- | --- |
+| Table 1 (images and cells per class and source) | `make_tables.py` | `data/manifest.csv` |
+| Table 2 (main results, paired differences) | `make_tables.py` | `results/main_table.csv`, `paired_deltas.csv` (`analyze.py`), `rho_deltas.csv` (`rho_bootstrap.py`) |
+| Table 3 (per-class recall and F1) | `make_tables.py` | `results/per_class.csv` |
+| Table 4 (per-source and cross-source) | `make_tables.py` | `results/per_source.csv`, `cross_source.csv` |
+| Fig. 3 (embeddings, seed 1) | `make_figures.py` | `runs/final_main_{a,d}_s1/test.npz`, `summary.json` |
+| Fig. 4 (confusion matrices) | `make_figures.py` | `results/confusion_{a,d}.csv` |
+| Table S1 (split counts) | `make_tables.py` | `splits/specimen_v1_counts.csv` (`make_split.py`) |
+| Table S2 (tuning) | `make_tables.py` | `results/run_records/tune_*/summary.json` |
+| Table S3 (computational cost) | `make_tables.py` | `results/cost.csv` (`analyze.py`), `benchmark_cost.csv` (`benchmark_cost.py`) |
+| Table S4 (alternative tree) | `make_tables.py` | `results/hierarchy_alt_tree.csv` |
+| Table S5 (image level, Test-B subset) | `make_tables.py` | `results/image_level.csv`, `per_source.csv` |
+| Table S6 (tree distances) | `make_tables.py` | `code/tree.py` |
+| Table S7 (ablations) | `make_tables.py` | `results/ablation.csv`, `ablation_deltas.csv` (`ablation.py`) |
+| Random image-level split (Discussion) | `analyze.py` | `results/control_random_split.csv` |
+
+The analysis outputs in `results/` are computed from the `final_main_*`, `final_lodo_*` and
+`control_random_image_*` runs. Memory units: `cost.csv` (`peak_train_mem_GB`) uses 1 GB = 10⁹ bytes;
+`benchmark_cost.csv` (`*_mem_GB`) uses GiB (2³⁰ bytes) and is converted to GB in Table S3.
+
+---
+
+## 4. Data sources and licences
+
+The merged dataset (14 classes, 129,173 images of 44,402 unique cells) is a derived work of three
+public datasets:
+
+- AML-Cytomorphology_LMU: Matek C., Schwarz S., Marr C., Spiekermann K. (2019), The Cancer Imaging
+  Archive, https://doi.org/10.7937/tcia.2019.36f5o9ld
+- Raabin-WBC: Kouzehkanan Z. M. et al. (2022), Scientific Reports 12, 1123,
+  https://doi.org/10.1038/s41598-021-04426-x (Train, Test-A and Test-B subsets of the five-class
+  cropped data)
+- Multi-focus WBC dataset: Park S. et al. (2024), Scientific Data 11, 1106,
+  https://doi.org/10.1038/s41597-024-03938-1
+
+The merged dataset is available at Zenodo: version used in this study **TBD (DOI of the new version)**;
+original version https://doi.org/10.5281/zenodo.19126698. Users must comply with the original licences
+and terms of use of the three source datasets.
+
+---
+
+## 5. Split construction and checks
+
+`code/make_split.py` writes `data/manifest.csv` (one row per image: `idx, relpath, cls, label, source,
+cell_id, group_id`, in sorted class-folder and file-name order) and the split files in `splits/`.
+
+- Source labels in the manifest: `matek`, `raabin`, `multifocus` and `other`. `other` are the 2,119
+  images of the Raabin-WBC Test-B subset (numeric file names, no smear identifier); the analysis code
+  counts them as Raabin-WBC and reports them separately as `raabin_testB`.
+- Groups that are never split: all stacks of one multi-focus slide (201 slides; the ten focal planes of
+  a cell share one cell id), all cells of one Raabin-WBC smear (56 smears) or acquisition date (four
+  dates, 2019 basophil images), and single images for AML-Cytomorphology_LMU and Raabin-WBC Test-B.
+- Groups are assigned greedily, largest first, so that the unique cells of every (class, source label)
+  stratum match 70/15/15 as closely as possible; seed 42. Result: 94,386 / 17,099 / 17,688 images
+  (31,620 / 6,380 / 6,402 cells) in training, validation and test.
+- `make_split.py` asserts that no group and no cell occurs in more than one subset.
+- `splits/random_image_v1.json` is the image-level random split of the control runs (70/15/15 per
+  class, seed 42).
+
+Regenerating the split needs the merged dataset and `slide_number.csv` and `labels.csv` of the original
+multi-focus WBC release (`--mf-root`), which map multi-focus image numbers to slides:
 
 ```bash
-python3 -m pip install -e .
+python code/make_split.py --root datasets/WBC_Our_dataset_extended \
+  --mf-root datasets/multi-focus-wbc-dataset --out new_split
 ```
 
-Runtime dependencies are declared in `pyproject.toml`. For GPU runs, install the PyTorch build that matches the local CUDA driver before installing this package if needed.
-
-## 2. Dataset
-
-Download the curated dataset from Zenodo:
-
-https://doi.org/10.5281/zenodo.19126698
-
-The dataset is a derived work based on public sources. Users must comply with the original licenses of the AML-Cytomorphology dataset, Raabin-WBC dataset, and multi-focus WBC dataset. Image data are not stored in this Git repository.
-
-Arrange the downloaded data as an ImageFolder dataset:
-
-```text
-datasets/WBC_Our_dataset_extended/<class_name>/*.jpg
-```
-
-The expected 14 class folders are listed in the main `README.md`.
-
-## 3. Grouped Splits
-
-Generate acquisition-aware split indices:
+The `meta` entry of the split files records the dataset path given as `--root` (for the published files,
+an absolute path on the training server), so compare the index lists rather than file hashes:
 
 ```bash
-python3 scripts/make_grouped_splits.py \
-  --root datasets/WBC_Our_dataset_extended \
-  --split-output-dir outputs \
-  --persist-splits-dir splits_grouped_acq_v1 \
-  --seed 42 \
-  --train-frac 0.7 \
-  --val-frac 0.15 \
-  --test-frac 0.15 \
-  --img-size 224 \
-  --threshold 110
+python -c "import json; a, b = (json.load(open(p)) for p in ('splits/specimen_v1.json', 'new_split/splits/specimen_v1.json')); print(all(a[k] == b[k] for k in ('train', 'val', 'test')))"
+cmp data/manifest.csv new_split/data/manifest.csv
 ```
 
-The generated `grouped_split_meta.json` records split sizes, class counts, group-kind counts, and a leakage check.
+---
 
-## 4. Single-Run Reproduction
+## 6. Determinism
 
-Euclidean baseline:
+- Every run seeds `random`, NumPy and PyTorch (CPU and CUDA) with its seed; the training loader shuffles
+  with a generator seeded with the run seed, and data-loading workers derive their random streams from
+  the loader and the worker index. The augmentation stream therefore depends on the number of workers;
+  the published runs used 48 (`run_all.sh` default, `WORKERS`).
+- `torch.backends.cudnn.benchmark = True` and non-deterministic CUDA kernels were used, so retraining
+  reproduces the results up to run-to-run variation, not bit for bit.
+- The optional image cache (`build_cache.py`, `train.py --cache-dir`) stores the images after the
+  deterministic resize to 257 px; it gives the same pixels as decoding from disk (checked for every image
+  of the manifest). The published runs read the images from the cache.
+- ConvNeXt-Tiny weights are torchvision `ConvNeXt_Tiny_Weights.IMAGENET1K_V1`
+  (`convnext_tiny-983f1562.pth`), downloaded to the torch hub cache on first use; the published runs used
+  the same file.
+- `analyze.py`, `rho_bootstrap.py` and `ablation.py` reproduce the CSV files in `results/` byte for byte from the saved
+  test outputs; `make_tables.py` reproduces the table rows of the manuscript from the files in this
+  repository.
+- Software: Python 3.13.7, PyTorch 2.6.0 (CUDA 11.8), torchvision 0.21.0, Geoopt 0.5.1 (`requirements.txt`).
+  Hardware of the published runs: one 32 GB NVIDIA V100 GPU, runs executed one at a time.
 
-```bash
-python3 scripts/cnn_fine_tuned.py \
-  --mode single \
-  --data-root datasets/WBC_Our_dataset_extended \
-  --config configs/cnn_grouped_single.json \
-  --run-name cnn_grouped_single
-```
+---
 
-Hyperbolic classifier:
+## 7. What is in Git and what is on Zenodo
 
-```bash
-python3 scripts/hyperbolic_cnn_fine_tuned.py \
-  --mode single \
-  --data-root datasets/WBC_Our_dataset_extended \
-  --config configs/hyperbolic_grouped_single.json \
-  --run-name hyperbolic_grouped_single
-```
+| Content | Location |
+| --- | --- |
+| Code, manifest, split files, analysis CSVs, run records (`config.json`, `summary.json`, `epochs.csv`) | this repository |
+| Checkpoints (`best.pt`) and test outputs (`test.npz`; `test_in.npz` and `test_cross.npz` for cross-source runs) of every run | Zenodo, DOI **TBD** |
+| Images | merged dataset on Zenodo (Section 4) |
 
-## 5. Sweep Reproduction
+What can be regenerated from:
 
-Euclidean sweep:
-
-```bash
-python3 scripts/cnn_fine_tuned.py \
-  --mode sweep \
-  --data-root datasets/WBC_Our_dataset_extended \
-  --config configs/cnn_grouped_single.json \
-  --grid configs/cnn_grouped_grid.json \
-  --runs-root outputs/runs/cnn_grouped \
-  --results-csv outputs/results/cnn_grouped_summary.csv
-```
-
-Hyperbolic sweep:
-
-```bash
-python3 scripts/hyperbolic_cnn_fine_tuned.py \
-  --mode sweep \
-  --data-root datasets/WBC_Our_dataset_extended \
-  --config configs/hyperbolic_grouped_single.json \
-  --grid configs/hyperbolic_grouped_grid.json \
-  --runs-root outputs/runs/hyperbolic_grouped \
-  --results-csv outputs/results/hyperbolic_grouped_summary.csv
-```
-
-## 6. Packaged Model Loading
-
-The included checkpoints can be loaded without regenerating the dataset:
-
-```python
-from wbc_classification.model_zoo import load_model
-
-model, checkpoint, metadata = load_model("hyperbolic")
-```
-
-Use `load_model("euclid")` for the Euclidean baseline.
-
-## 7. Public Archive Validation
-
-Before publishing the repository, run:
-
-```bash
-python3 scripts/verify_archive.py
-```
-
-This validates required files, JSON metadata, checkpoint checksums, file-size limits, and accidental hard-coded local paths.
+- **Git alone:** all table rows (`make_tables.py`, including the selected configurations of Table S2
+  and the tree distances of Table S6) and Fig. 4 (`make_figures.py`).
+- **Git + Zenodo test outputs:** `analyze.py`, `rho_bootstrap.py`, `ablation.py` and Fig. 3. Restore the run folders with
+  `cp -r results/run_records runs` and extract the Zenodo files into `runs/<run>/`.
+- **Git + Zenodo checkpoints + GPU:** `benchmark_cost.py` (seed-1 checkpoints).
+- **Dataset + GPU:** all training runs (`run_all.sh`), and new test outputs.

@@ -1,0 +1,23 @@
+{
+ "best_epoch": 28,
+ "epochs_run": 30,
+ "best_val_cell_f1": 0.6815825215615909,
+ "peak_train_mem_bytes": 5623466496,
+ "n_params": 11311950,
+ "mean_epoch_time_s": 50.29703306357066,
+ "mean_train_time_s": 41.99463965098063,
+ "test": {
+  "image": {
+   "macro_f1": 0.7541242434211531,
+   "accuracy": 0.7958502939846224,
+   "macro_recall": 0.7678597056085399,
+   "n": 17688
+  },
+  "cell": {
+   "macro_f1": 0.775342737353202,
+   "accuracy": 0.9101843174008123,
+   "macro_recall": 0.7790106517545963,
+   "n": 6402
+  }
+ }
+}

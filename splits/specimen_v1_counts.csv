@@ -1,0 +1,15 @@
+class,train_images,val_images,test_images,train_cells,val_cells,test_cells
+Basophil,1150,274,226,349,103,55
+Blast,14708,2044,1894,1487,208,193
+Eosinophil,1197,144,149,1197,144,149
+Erythroblast,1104,222,182,159,33,29
+Immature_wbc,24820,5240,5130,2482,524,513
+Lymphocyte,5249,1155,1142,5249,1155,1142
+Lymphocyte_atypical,8608,462,1391,868,48,140
+Metamyelocyte,3551,762,762,365,78,78
+Monocyte,1821,382,381,1821,382,381
+Myeloblast,2288,490,490,2288,490,490
+Myelocyte,7640,1636,1636,791,169,169
+Neutrophil,13572,2878,2896,13572,2878,2896
+Neutrophil_band,8446,1367,1356,913,152,150
+Promyelocyte,232,43,53,79,16,17

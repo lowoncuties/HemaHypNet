@@ -1,5 +1,9 @@
 * text=auto eol=lf
 
+# CSV files are stored byte for byte (Python's csv module writes CRLF line endings), so that
+# regenerated files can be compared with cmp
+*.csv -text
+
 *.pt binary
 *.png binary
 *.jpg binary

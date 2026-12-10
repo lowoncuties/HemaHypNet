@@ -1,0 +1,9 @@
+train_source,test,model,n_seeds,test_cells,macro_f1,accuracy
+matek,test_in,a,3,2205,0.881 ± 0.017,0.978 ± 0.005
+matek,test_cross,a,3,16633,0.158 ± 0.001,0.568 ± 0.005
+matek,test_in,d,3,2205,0.858 ± 0.032,0.978 ± 0.002
+matek,test_cross,d,3,16633,0.163 ± 0.015,0.571 ± 0.023
+raabin,test_in,a,3,2399,0.835 ± 0.030,0.934 ± 0.005
+raabin,test_cross,a,3,14713,0.305 ± 0.031,0.733 ± 0.048
+raabin,test_in,d,3,2399,0.820 ± 0.018,0.926 ± 0.001
+raabin,test_cross,d,3,14713,0.287 ± 0.079,0.718 ± 0.092

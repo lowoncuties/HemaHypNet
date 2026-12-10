@@ -1,0 +1,42 @@
+{
+ "run_dir": "runs/final_lodo_raabin_a_s2",
+ "arm": "a",
+ "task": "lodo_raabin",
+ "seed": 2,
+ "lr": 0.0001,
+ "lr_backbone": 0.0001,
+ "lr_head": 0.005,
+ "lr_curv": 0.003,
+ "lr_temp": 0.003,
+ "beta": null,
+ "weight_decay": 0.0001,
+ "batch": 256,
+ "micro_batch": null,
+ "epochs": 30,
+ "plateau_patience": 3,
+ "stop_patience": 7,
+ "workers": 48,
+ "smoke": 0,
+ "amp": 1,
+ "backbone": "resnet18",
+ "head": "linear",
+ "loss": "ce",
+ "classes": [
+  "Basophil",
+  "Eosinophil",
+  "Lymphocyte",
+  "Monocyte",
+  "Neutrophil"
+ ],
+ "n_params": 11309637,
+ "n_head_params": 133125,
+ "sizes": {
+  "train": 11800,
+  "val": 2434,
+  "test_in": 2399,
+  "test_cross": 14713
+ },
+ "torch": "2.6.0+cu118",
+ "accum_steps": 1,
+ "gpu": "Tesla V100-PCIE-32GB"
+}

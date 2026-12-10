@@ -1,0 +1,10 @@
+# Environment used for all reported experiments (Python 3.13.7, CUDA 11.8 builds of PyTorch)
+--extra-index-url https://download.pytorch.org/whl/cu118
+torch==2.6.0+cu118
+torchvision==0.21.0+cu118
+geoopt==0.5.1
+numpy==2.1.2
+scipy==1.16.1
+scikit-learn==1.7.2
+pillow==11.0.0
+matplotlib==3.10.6

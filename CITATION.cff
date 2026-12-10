@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "HemaHypNet: hyperbolic prototype-based classification of white blood cells and hematopoietic cell states in peripheral blood smears"
+version: 0.2.0
+license: MIT
+repository-code: "https://github.com/lowoncuties/HemaHypNet"
+authors:
+  - family-names: Jochymek
+    given-names: Lukáš
+    affiliation: "VSB - Technical University of Ostrava"
+  - family-names: Vašinková
+    given-names: Markéta
+    affiliation: "VSB - Technical University of Ostrava"
+  - family-names: Gajdoš
+    given-names: Petr
+    affiliation: "VSB - Technical University of Ostrava"

@@ -1,37 +1,25 @@
 # Python
 __pycache__/
 *.py[cod]
-*.pyo
-*.pyd
-*.egg-info/
-.eggs/
-.mypy_cache/
-.pytest_cache/
-.ruff_cache/
 
 # Environments
-.env
-.env.*
 .venv/
 venv/
 
-# Local notebooks and editor state
+# Editor and system files
 .ipynb_checkpoints/
 .vscode/
 .idea/
-
-# System files
 .DS_Store
 
-# Large local data and generated outputs
-datasets/
-outputs/
-runs/
-wandb/
+# Dataset and local outputs (top-level folders only; results/run_records/ is part of the repository)
+/datasets/
+/runs/
+/figures/
+/tables/
 *.log
 
-# Keep packaged best checkpoints under models/, but ignore accidental training dumps.
-*.ckpt
+# Checkpoints and test outputs (published on Zenodo, not in Git)
+*.pt
 *.pth
-last.pt
-best_epoch*.pt
+*.npz

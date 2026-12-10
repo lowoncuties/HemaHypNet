@@ -1,0 +1,8 @@
+model,backbone,train_img_per_s,epoch_min,train_peak_mem_GB,infer_ms_b256,infer_ms_b1,infer_mem_GB,gpu,torch
+a,resnet18,3364.6,0.496,5.237,0.0996,3.530,1.109,Tesla V100-PCIE-32GB,2.6.0+cu118
+b,resnet18,3320.9,0.502,3.194,0.0991,3.883,1.109,Tesla V100-PCIE-32GB,2.6.0+cu118
+c,resnet18,3368.3,0.495,3.194,0.0993,3.507,1.109,Tesla V100-PCIE-32GB,2.6.0+cu118
+d,resnet18,2822.9,0.589,3.194,0.1112,5.694,1.109,Tesla V100-PCIE-32GB,2.6.0+cu118
+g,resnet18,3004.6,0.555,3.194,0.1100,6.898,1.109,Tesla V100-PCIE-32GB,2.6.0+cu118
+e,convnext_t,656.0,2.525,9.040,0.4446,12.228,2.095,Tesla V100-PCIE-32GB,2.6.0+cu118
+f,convnext_t,613.7,2.694,7.915,0.4589,16.896,2.095,Tesla V100-PCIE-32GB,2.6.0+cu118
